@@ -22,7 +22,6 @@ export const Toast = () => {
       <AnimatePresence>
         {text && (
           <motion.div initial={{ opacity: 0, y: 16, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="pop flex items-center gap-3 px-4 py-3 text-sm font-medium">
-            <span className="lit h-5 w-5 rounded-sm" aria-hidden="true" />
             {text}
           </motion.div>
         )}

@@ -28,16 +28,16 @@ export const AddSite = () => {
     }
   };
   return (
-    <form onSubmit={submit} noValidate className="w-full max-w-xl text-left">
+    <form onSubmit={submit} noValidate className="w-full max-w-lg text-left">
       <label htmlFor="domain" className="mb-2 block font-medium">Your domain</label>
       <div className="flex flex-wrap gap-2">
         <input
           id="domain" name="domain" value={text} onChange={(e) => { setText(e.target.value); setError(null); }}
           placeholder="example.com" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false}
           aria-invalid={!!error} aria-describedby="domain-help"
-          className="well h-11 min-w-0 flex-1 basis-56 border px-4 placeholder:text-faint focus:border-accent aria-[invalid=true]:border-bad"
+          className="field h-10 min-w-0 flex-1 basis-56 px-3.5 aria-[invalid=true]:border-bad"
         />
-        <Button type="submit" kind="main" disabled={busy} className="h-11 min-w-[8.5rem]">
+        <Button type="submit" kind="main" disabled={busy} className="h-10 min-w-[8.5rem]">
           {busy ? <><Loader2 className="spin h-4 w-4" /> Looking it up</> : <>Add site <ArrowRight className="ico ico-slide h-4 w-4" /></>}
         </Button>
       </div>

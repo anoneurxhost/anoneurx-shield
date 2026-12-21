@@ -1,14 +1,17 @@
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 const KIND = {
-  main: "lit hover:brightness-110",
-  plain: "glass border text-text hover:border-edge/35",
-  quiet: "text-soft hover:bg-edge/10 hover:text-text",
-  danger: "border !border-bad/45 text-bad hover:bg-bad/10",
+  main: "bg-text text-bg hover:bg-text/85",
+  plain: "border bg-surface hover:border-faint/60 hover:bg-text/[0.03]",
+  quiet: "text-soft hover:bg-text/[0.06] hover:text-text",
+  danger: "bg-bad/10 text-bad hover:bg-bad/20",
 };
 export type ButtonKind = keyof typeof KIND;
 export const buttonClass = (kind: ButtonKind = "plain", className = "") =>
-  cx("inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap px-4 text-sm font-medium transition-[filter,background-color,border-color,transform] duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60", KIND[kind], className);
+  cx("inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap px-3.5 text-sm font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60", KIND[kind], className);
+
+/** Opens the search box in the shell (components/Palette). */
+export const openPalette = () => window.dispatchEvent(new Event("aegis:palette"));
 
 export const EARLY_ACCESS = "https://aegis.anoneurx.com/early-access";
 

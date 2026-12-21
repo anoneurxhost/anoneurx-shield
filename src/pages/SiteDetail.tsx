@@ -36,7 +36,7 @@ const RemoveSite = ({ site }: { site: Site }) => {
 
 const Step = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) => (
   <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-4">
-    <span className="grid h-8 w-8 place-items-center rounded-full bg-edge/10 text-sm font-semibold tabular-nums">{n}</span>
+    <span className="grid h-8 w-8 place-items-center rounded-full border bg-surface text-sm font-semibold tabular-nums">{n}</span>
     <div className="pb-9 pt-0.5"><h2 className="text-lg font-semibold">{title}</h2><div className="mt-2 text-soft">{children}</div></div>
   </li>
 );
@@ -103,8 +103,8 @@ const Verify = ({ site }: { site: Site }) => {
           </Button>
         </Step>
       </ol>
-      <Card className="flex flex-col items-center self-start p-card py-8 text-center xl:sticky xl:top-4">
-        <Shield ok={false} busy={busy} className={`h-24 w-24 ${busy ? "text-accent-text" : "text-faint"}`} />
+      <Card className="flex flex-col items-center self-start px-5 py-8 text-center xl:sticky xl:top-4">
+        <Shield ok={false} busy={busy} className={`h-24 w-24 ${busy ? "text-accent" : "text-faint"}`} />
         <div aria-live="polite" className="mt-5 w-full">
           <p className="text-lg font-semibold">
             {busy ? "Looking for your record" : error ? "Couldn't check" : result?.state === "wrong" ? "The value doesn't match" : result?.state === "missing" ? "Not there yet" : "Waiting for your record"}

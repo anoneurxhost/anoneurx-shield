@@ -26,10 +26,12 @@ npm run build
 **In preview mode the ownership check runs in the browser, so it proves nothing to a server.** Anyone can edit
 their own local storage. With the API, the server makes the token and does the lookup itself.
 
-## Themes
+## Design
 
-`src/lib/theme.ts` holds the visitor's choices and the accent colours. `src/index.css` holds the light and
-dark palettes. The script in `index.html` applies the saved theme before the first paint.
+Colours for light and dark are CSS variables in `src/index.css`. `src/lib/theme.ts` keeps the visitor's choice,
+and the script in `index.html` applies it before the first paint. `<Strip>` shows one mark per check, coloured
+and sized by result, wherever the state of something fits in a glance. Search and commands (Ctrl+K) are in
+`src/components/Palette.tsx`; pages come from `src/components/nav.ts`.
 
 ## Deploy
 

@@ -20,7 +20,7 @@ export const BlockedChart = ({ values, height = 150 }: { values: number[]; heigh
         <div className="absolute inset-0 left-9 flex" aria-hidden="true">
           {values.map((v, i) => (
             <div key={i} onPointerEnter={() => setAt(i)} className="relative flex h-full flex-1 items-end px-px">
-              <motion.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, delay: i * 0.015, ease: [0.22, 1, 0.36, 1] }} style={{ height: `${(v / top) * 100}%` }} className={cx("mx-auto w-full max-w-[22px] origin-bottom rounded-t-[4px] bg-accent transition-opacity", at !== null && at !== i && "opacity-45")} />
+              <motion.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, delay: i * 0.015, ease: [0.22, 1, 0.36, 1] }} style={{ height: `${(v / top) * 100}%` }} className={cx("mx-auto w-full max-w-[24px] origin-bottom rounded-t-[4px] bg-accent transition-opacity", at !== null && at !== i && "opacity-45")} />
               {i === label && (
                 <span className={cx("pop pointer-events-none absolute z-10 whitespace-nowrap px-2.5 py-1 text-xs tabular-nums", i > values.length / 2 ? "right-full mr-1.5" : "left-full ml-1.5")} style={{ bottom: `${Math.min((v / top) * 100, 78)}%` }}>
                   <strong className="font-semibold">{v}</strong> <span className="text-soft">blocked, {hour(i)}</span>

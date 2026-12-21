@@ -68,7 +68,7 @@ const Enroll = () => {
   return (
     <>
       <p className="text-soft">Run this on the server, in a terminal with administrator rights. It works once.</p>
-      <div className="well mt-4 flex items-start gap-2 rounded border p-1.5 pl-4">
+      <div className="mt-4 flex items-start gap-2 rounded border bg-bg p-1.5 pl-4">
         <code className="min-h-[2.5rem] flex-1 break-all py-1.5 font-mono text-[13px] leading-relaxed">{reply?.command ?? "Preparing your command"}</code>
         {reply && <CopyButton value={reply.command} label="command" />}
       </div>
@@ -93,7 +93,7 @@ export const EnrollDialog = () => {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
         <Dialog.Content aria-describedby={undefined} className="pop fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 p-6 outline-none">
-          <div className="mb-3 flex items-center justify-between gap-4"><Dialog.Title className="text-lg font-semibold">Add a server</Dialog.Title><Dialog.Close aria-label="Close" className="-mr-2 grid h-10 w-10 place-items-center text-soft hover:bg-edge/10"><X className="ico ico-turn h-5 w-5" /></Dialog.Close></div>
+          <div className="mb-3 flex items-center justify-between gap-4"><Dialog.Title className="text-lg font-semibold">Add a server</Dialog.Title><Dialog.Close aria-label="Close" className="-mr-2 grid h-10 w-10 place-items-center text-soft hover:bg-text/[0.06]"><X className="ico ico-turn h-5 w-5" /></Dialog.Close></div>
           <Enroll />
         </Dialog.Content>
       </Dialog.Portal>

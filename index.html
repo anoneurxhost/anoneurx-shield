@@ -11,13 +11,10 @@
     <!-- Runs before first paint, so the saved theme applies without a flash. Keep in step with src/lib/theme.ts. -->
     <script>
       (function () {
-        var root = document.documentElement, saved = {};
-        try { saved = JSON.parse(localStorage.getItem("aegis:theme")) || {}; } catch (e) {}
-        var mode = (saved.theme || {}).mode;
+        var mode;
+        try { mode = JSON.parse(localStorage.getItem("aegis:look")).mode; } catch (e) {}
         if (mode !== "light" && mode !== "dark") mode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        root.dataset.theme = mode;
-        for (var a in saved.attrs) root.dataset[a] = saved.attrs[a];
-        for (var v in saved.vars) root.style.setProperty(v, saved.vars[v]);
+        document.documentElement.dataset.theme = mode;
       })();
     </script>
   </head>

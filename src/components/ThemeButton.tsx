@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { centre, setTheme, useIsDark } from "@/lib/theme";
+import { toggleTheme, useIsDark } from "@/lib/theme";
 
 const RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
 
@@ -11,8 +11,8 @@ export const ThemeButton = () => {
       type="button"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light mode" : "Dark mode"}
-      onClick={(e) => setTheme({ mode: dark ? "light" : "dark" }, centre(e.currentTarget))}
-      className="grid h-10 w-10 place-items-center text-soft transition-colors hover:bg-edge/10 hover:text-text"
+      onClick={(e) => toggleTheme(e.currentTarget)}
+      className="grid h-9 w-9 place-items-center text-soft transition-colors hover:bg-text/[0.06] hover:text-text"
     >
       <motion.svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" initial={false} animate={{ rotate: dark ? -25 : 0 }} whileHover={{ rotate: dark ? -45 : 45 }} transition={{ type: "spring", stiffness: 200, damping: 14 }}>
         <mask id="moon">

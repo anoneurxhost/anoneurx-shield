@@ -32,6 +32,8 @@ export const FINDINGS: Draft[] = [
 ];
 export const PEOPLE = ["Sam", "Priya", "Jonas"];
 
+/** Requests that are there from the start. */
+export const SEED = 40;
 const PATHS: [string, string, string | null][] = [
   ["GET", "/", null], ["GET", "/products?page=2", null], ["GET", "/static/../../etc/passwd", "Path traversal"], ["POST", "/api/cart", null],
   ["GET", "/search?q=<script>", "Script injection"], ["GET", "/account", null], ["POST", "/login  ' OR 1=1", "Injection"], ["GET", "/api/orders", null],
@@ -45,7 +47,7 @@ export const hit = (n: number, at = Date.now()): Hit => {
 export const sampleTraffic = (): Traffic => ({
   blocked: [12, 9, 7, 6, 8, 11, 14, 22, 31, 27, 24, 29, 96, 143, 88, 41, 33, 30, 27, 25, 21, 19, 16, 14],
   requests: 48210,
-  recent: Array.from({ length: 8 }, (_, i) => hit(7 - i, Date.now() - i * 2200)),
+  recent: Array.from({ length: SEED }, (_, i) => hit(SEED - 1 - i, Date.now() - i * 2200)),
 });
 
 const FIX: Record<string, string> = { "Security updates": "3 security updates are waiting.", "SSH with keys only": "Password logins are still allowed.", "Open ports": "Port 5432 is open to the internet." };
