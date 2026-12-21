@@ -43,6 +43,8 @@ export interface Traffic {
 }
 export type Env = "Production" | "Staging";
 export interface LogEntry { id: string; at: number; who: string; what: string; why: string; sample?: boolean }
+/** An account that may use the dashboard, or has asked to. */
+export interface Member { id: string; name: string; email: string; allowed: boolean; admin: boolean; askedAt: number }
 export interface Account { name: string; email: string }
 
 /** Everything the dashboard shows. The API sends one of these first, then changes to it. */
@@ -56,5 +58,8 @@ export interface Snapshot {
   /** Null until a server reports traffic. */
   traffic: Traffic | null;
   people: string[];
+  /** Admins decide who may use the dashboard. `members` is empty for everyone else. */
+  me: { admin: boolean };
+  members: Member[];
   log: LogEntry[];
 }

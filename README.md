@@ -16,7 +16,7 @@ npm run build
 
 | | `VITE_API_URL` set at build time | Not set (now) |
 | --- | --- | --- |
-| Sign-in | Required, at auth.anoneurx.com | None |
+| Who gets in | Accounts an admin approved, signed in at auth.anoneurx.com | Nobody on the published site. On localhost it opens as a preview |
 | Data | From the API, pushed as it changes | Kept in this browser |
 | Findings, traffic, servers | Real | Samples, labelled on every screen |
 

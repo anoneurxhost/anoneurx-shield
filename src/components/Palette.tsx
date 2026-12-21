@@ -40,8 +40,9 @@ export const Palette = () => {
     };
   }, [open]);
 
+  const pages = useMemo(() => PAGES.filter((p) => !p.admin || s.me.admin), [s.me.admin]);
   const all = useMemo<Hit[]>(() => [
-    ...PAGES.map((p) => ({ id: p.to, group: "Go to", label: p.label, icon: p.icon, words: p.words, run: () => navigate(p.to) })),
+    ...pages.map((p) => ({ id: p.to, group: "Go to", label: p.label, icon: p.icon, words: p.words, run: () => navigate(p.to) })),
     { id: "add", group: "Do", label: "Add a site", icon: Plus, words: "new domain", run: () => navigate("/sites") },
     ...(site?.verifiedAt ? [{ id: "scan", group: "Do", label: `Check the DNS of ${site.domain}`, icon: RefreshCw, words: "scan run", run: () => { navigate("/dns"); void attempt(() => scanSite(site), "DNS check finished"); } }] : []),
     { id: "theme", group: "Do", label: "Switch light and dark", icon: Moon, words: "theme mode night", run: () => toggleTheme() },
@@ -49,10 +50,10 @@ export const Palette = () => {
     ...(site?.scan?.results ?? []).map((r) => ({ id: `c${r.id}`, group: "DNS checks", label: r.title, note: r.summary, icon: Network, run: () => navigate(`/dns?check=${r.id}`) })),
     ...s.findings.map((f) => ({ id: f.id, group: "Findings", label: f.title, note: s.sample ? `Sample, ${f.file}` : f.file, icon: Bug, words: f.kind, run: () => navigate(`/findings?open=${f.id}`) })),
     ...s.servers.map((v) => ({ id: v.id, group: "Servers", label: v.name, note: s.sample ? "Sample" : v.system, icon: Server, run: () => navigate("/servers") })),
-  ], [s.sites, s.findings, s.servers, s.sample, site, navigate]);
+  ], [pages, s.sites, s.findings, s.servers, s.sample, site, navigate]);
 
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = all.filter((h) => words.every((w) => `${h.label} ${h.note ?? ""} ${h.words ?? ""} ${h.group}`.toLowerCase().includes(w))).slice(0, words.length ? 30 : PAGES.length + 3 + s.sites.length);
+  const hits = all.filter((h) => words.every((w) => `${h.label} ${h.note ?? ""} ${h.words ?? ""} ${h.group}`.toLowerCase().includes(w))).slice(0, words.length ? 30 : pages.length + 3 + s.sites.length);
   const chosen = Math.min(at, hits.length - 1);
   const pick = (h?: Hit) => {
     if (!h) return;

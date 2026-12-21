@@ -20,11 +20,12 @@ const popClass = "pop z-50 min-w-[15rem] p-1.5";
 const iconButton = "grid h-9 w-9 shrink-0 place-items-center text-soft transition-colors hover:bg-text/[0.06] hover:text-text";
 
 const useCounts = (): Record<string, number> => {
-  const { findings } = useStore();
+  const { findings, members } = useStore();
   const site = useSite();
   return {
     "/dns": site?.scan?.results.filter((r) => r.verdict === "fail" || r.verdict === "warn").length ?? 0,
     "/findings": findings.filter((f) => !f.approved).length,
+    "/access": members.filter((m) => !m.allowed).length,
   };
 };
 
@@ -97,7 +98,7 @@ const UserMenu = () => {
 const LinkStatus = () => {
   const { link } = useStore();
   if (!LIVE) return <span title="Saved in this browser only" className="rounded-[6px] bg-info/10 px-2 py-1 text-xs font-medium text-info">Preview</span>;
-  const [dot, text] = { live: ["bg-[rgb(var(--tick-good))]", "Live"], connecting: ["animate-pulse bg-[rgb(var(--tick-warn))]", "Connecting"], offline: ["animate-pulse bg-[rgb(var(--tick-bad))]", "Reconnecting"] }[link];
+  const [dot, text] = { live: ["bg-[rgb(var(--tick-good))]", "Live"], connecting: ["animate-pulse bg-[rgb(var(--tick-warn))]", "Connecting"], offline: ["animate-pulse bg-[rgb(var(--tick-bad))]", "Reconnecting"], denied: ["bg-[rgb(var(--tick-bad))]", "No access"] }[link];
   return <span role="status" className="flex items-center gap-2 text-sm text-soft"><span className={cx("h-2 w-2 rounded-full", dot)} />{text}</span>;
 };
 
@@ -113,11 +114,13 @@ const Brand = ({ compact }: { compact?: boolean }) => (
 
 const SideNav = ({ compact = false, id, onGo }: { compact?: boolean; id: string; onGo?: () => void }) => {
   const counts = useCounts();
+  const { me } = useStore();
+  const pages = PAGES.filter((p) => !p.admin || me.admin);
   return (
     <nav aria-label="Main" className="mt-3 flex-1 overflow-y-auto overflow-x-hidden p-1">
-      {PAGES.map(({ to, label, icon: Icon, move, group }, i) => (
+      {pages.map(({ to, label, icon: Icon, move, group }, i) => (
         <div key={to}>
-          {group !== PAGES[i - 1]?.group && group && (compact ? <div className="mx-2 my-2.5 border-t" /> : <p className="px-2.5 pb-1.5 pt-5 text-xs font-medium text-faint">{group}</p>)}
+          {group !== pages[i - 1]?.group && group && (compact ? <div className="mx-2 my-2.5 border-t" /> : <p className="px-2.5 pb-1.5 pt-5 text-xs font-medium text-faint">{group}</p>)}
           <NavLink to={to} end={to === "/"} onClick={onGo} title={compact ? label : undefined} aria-label={compact ? label : undefined} className={({ isActive }) => cx("relative mb-0.5 flex h-9 items-center gap-3 whitespace-nowrap text-sm font-medium transition-colors", compact ? "justify-center" : "px-2.5", isActive ? "text-text" : "text-soft hover:text-text")}>
             {({ isActive }) => (
               <>

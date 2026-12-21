@@ -12,6 +12,8 @@ import type { Account } from "./types";
 /** The API. Unset: there is no backend, and the dashboard runs as a preview that saves in this browser. */
 export const API = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/+$/, "");
 export const LIVE = API !== "";
+/** The published site is private. Without an API nobody can sign in, so only a copy on your own computer opens as a preview. */
+export const PREVIEW = !LIVE && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
 const AUTH = ((import.meta.env.VITE_AUTH_URL as string | undefined) ?? "https://auth.anoneurx.com").replace(/\/+$/, "");
 
 interface Session { token: string; user: Account }

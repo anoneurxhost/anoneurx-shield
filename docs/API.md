@@ -6,6 +6,7 @@ What the dashboard expects from the backend. Data shapes are in `src/lib/types.t
 - Success: `{ "success": true, "data": ... }`. Error: a 4xx or 5xx status with `{ "success": false, "message": "..." }`.
   The message is shown to the visitor, so write it for them.
 - `401` signs the visitor out. Use it only for a missing, invalid or expired token.
+- `403` on `GET /events` means the account has no permission. Add `"asked": true` to the body when it has already asked.
 - Every object belongs to one account. Answer `404`, not `403`, for someone else's id.
 
 ## Requests
@@ -25,6 +26,20 @@ What the dashboard expects from the backend. Data shapes are in `src/lib/types.t
 | `DELETE /repos/:id` | | | Also deletes its findings. |
 | `DELETE /data` | | | Deletes everything Aegis holds for the account. Sends a new `snapshot`. |
 
+## Permission
+
+The dashboard is private. An account needs permission before any request except `POST /access` works; everything
+else answers `403`. Check it on every request, and close the account's open streams when it is taken away.
+The first admin is set in the server's configuration, never from the dashboard.
+
+| Request | Who | Body | Returns |
+| --- | --- | --- | --- |
+| `POST /access` | Any signed-in account | | Nothing. Asking twice is fine. |
+| `PUT /members/:id` | Admins | `{ allowed }` | `Member`. Refuse for admins. |
+
+Admins get everyone in `snapshot.members` and a `member` event for each new request or change. For others
+`members` is empty and no `member` events are sent.
+
 ## Live stream
 
 `GET /events` answers with `text/event-stream` and stays open. The first event is always `snapshot`, so a client
@@ -34,8 +49,8 @@ the one that caused it.
 | Event | Data |
 | --- | --- |
 | `snapshot` | `Snapshot`: everything, with the log and recent requests newest first |
-| `site`, `repo`, `finding`, `server` | The whole new object |
-| `site.removed`, `repo.removed`, `finding.removed`, `server.removed` | `{ id }` |
+| `site`, `repo`, `finding`, `server`, `member` | The whole new object |
+| `site.removed`, `repo.removed`, `finding.removed`, `server.removed`, `member.removed` | `{ id }` |
 | `scan.progress` | `{ siteId, done }`, `done` counts finished checks |
 | `rules` | The changed keys only, `{ "siteId\|env\|ruleId": true }` |
 | `traffic` | `{ blocked, requests }`, at most once a second |

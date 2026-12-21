@@ -11,7 +11,7 @@ import { checkOwnership, newToken, type Ownership } from "./ownership";
 import { ruleKey } from "./rules";
 import { FINDINGS, hit, PEOPLE, sampleServers, sampleTraffic } from "./sample";
 import { getToken, LIVE, subscribeSession } from "./session";
-import type { Env, Finding, Hit, LogEntry, Repo, ServerInfo, Site, Snapshot, Traffic } from "./types";
+import type { Env, Finding, Hit, LogEntry, Member, Repo, ServerInfo, Site, Snapshot, Traffic } from "./types";
 import { toast } from "./ui";
 
 export interface State extends Snapshot {
@@ -23,13 +23,15 @@ export interface State extends Snapshot {
   /** False until the first snapshot arrives. */
   ready: boolean;
   link: LinkState;
+  /** Denied, and access has been asked for. */
+  asked: boolean;
   /** siteId -> checks finished, while a DNS check runs. */
   scanning: Record<string, number>;
 }
 
 const KEY = "aegis:v1";
 const ACTIVE = "aegis:active";
-const NOTHING: Snapshot = { sites: [], rules: {}, repos: [], findings: [], servers: [], traffic: null, people: [], log: [] };
+const NOTHING: Snapshot = { sites: [], rules: {}, repos: [], findings: [], servers: [], traffic: null, people: [], me: { admin: false }, members: [], log: [] };
 /** What the preview remembers about the sample findings. */
 type Marks = Record<string, { approved?: boolean; assignee?: string }>;
 let marks: Marks = {};
@@ -52,10 +54,10 @@ const readPreview = (): State => {
   marks = saved.findings && !Array.isArray(saved.findings) ? (saved.findings as Marks) : {};
   return withSamples({
     ...NOTHING, sites: Array.isArray(sites) ? sites : [], rules: rules ?? {}, log: Array.isArray(log) ? log : [],
-    name: name ?? "", active: active ?? null, sample: sample ?? true, ready: true, link: "live", scanning: {},
+    name: name ?? "", active: active ?? null, sample: sample ?? true, ready: true, link: "live", asked: false, scanning: {},
   });
 };
-const emptyLive = (): State => ({ ...NOTHING, name: "", active: localStorage.getItem(ACTIVE), sample: false, ready: false, link: "connecting", scanning: {} });
+const emptyLive = (): State => ({ ...NOTHING, name: "", active: localStorage.getItem(ACTIVE), sample: false, ready: false, link: "connecting", asked: false, scanning: {} });
 
 let state: State = LIVE ? emptyLive() : readPreview();
 const listeners = new Set<() => void>();
@@ -112,6 +114,8 @@ const receive = (type: string, data: unknown) => {
     case "repo.removed": return publish({ ...s, repos: drop(s.repos, id) });
     case "finding": return publish({ ...s, findings: put(s.findings, data as Finding) });
     case "finding.removed": return publish({ ...s, findings: drop(s.findings, id) });
+    case "member": return publish({ ...s, members: put(s.members, data as Member) });
+    case "member.removed": return publish({ ...s, members: drop(s.members, id) });
     case "server": return publish({ ...s, servers: put(s.servers, data as ServerInfo) });
     case "server.removed": return publish({ ...s, servers: drop(s.servers, id) });
     case "traffic": return publish({ ...s, traffic: { ...(data as Omit<Traffic, "recent">), recent: s.traffic?.recent ?? [] } });
@@ -129,7 +133,11 @@ const follow = () => {
   close = null;
   streamToken = token;
   publish(emptyLive());
-  if (token) close = openStream(receive, (link) => link !== state.link && publish({ ...state, link }));
+  if (token) close = openStream(receive, (link, asked = state.asked) => {
+    // Losing access also takes what was on screen away.
+    if (link === "denied") publish({ ...emptyLive(), link, asked });
+    else if (link !== state.link) publish({ ...state, link });
+  });
 };
 if (LIVE) {
   subscribeSession(follow);
@@ -252,6 +260,13 @@ export const removeRepo = async (id: string) => {
   await call("DELETE", `/repos/${id}`);
   receive("repo.removed", { id });
 };
+
+/** Asks the admins for access. */
+export const askAccess = async () => {
+  await call("POST", "/access");
+  publish({ ...state, asked: true });
+};
+export const setAccess = async (m: Member, allowed: boolean) => receive("member", await call<Member>("PUT", `/members/${m.id}`, { allowed }));
 
 export const setName = (name: string) => save({ name });
 export const setSample = (sample: boolean) => save({ sample, traffic: null });

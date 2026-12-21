@@ -24,16 +24,18 @@ export const call = async <T,>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELET
   return (reply?.data ?? null) as T;
 };
 
-export type LinkState = "connecting" | "live" | "offline";
+/** "denied": signed in, but nobody has given this account access yet. */
+export type LinkState = "connecting" | "live" | "offline" | "denied";
 const SILENCE = 60_000;
 
 /**
  * Keeps one server-sent-event stream open and reconnects when it drops. It uses fetch rather than
  * EventSource, which can't send the Authorization header. Returns a function that closes it.
  */
-export const openStream = (onEvent: (type: string, data: unknown) => void, onState: (s: LinkState) => void) => {
+export const openStream = (onEvent: (type: string, data: unknown) => void, onState: (s: LinkState, asked?: boolean) => void) => {
   let closed = false;
   let tries = 0;
+  let denied = false;
   let abort = new AbortController();
   let wake: (() => void) | null = null;
 
@@ -49,6 +51,11 @@ export const openStream = (onEvent: (type: string, data: unknown) => void, onSta
     try {
       const res = await fetch(`${API}/aegis/events`, { headers: { Authorization: `Bearer ${getToken()}`, Accept: "text/event-stream" }, signal: abort.signal });
       if (res.status === 401) return signOut("Your session ended. Sign in again to carry on.");
+      denied = res.status === 403;
+      if (denied) {
+        const reply = await res.json().catch(() => null);
+        return onState("denied", reply?.asked === true);
+      }
       if (!res.ok || !res.body) return;
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = "";
@@ -80,8 +87,9 @@ export const openStream = (onEvent: (type: string, data: unknown) => void, onSta
     while (!closed) {
       await listen();
       if (closed) return;
-      onState("offline");
-      const wait = Math.min(1000 * 2 ** tries++, 30_000) * (0.7 + Math.random() * 0.6);
+      // While denied, keep asking: the dashboard then opens by itself once an admin says yes.
+      if (!denied) onState("offline");
+      const wait = (denied ? 20_000 : Math.min(1000 * 2 ** tries++, 30_000)) * (0.7 + Math.random() * 0.6);
       await new Promise<void>((done) => {
         const timer = window.setTimeout(done, wait);
         wake = () => {
