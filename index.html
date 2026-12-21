@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aegis Shield</title>
+    <meta name="description" content="The Aegis dashboard: prove you own your site, check its DNS and manage its protection." />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <!-- Runs before first paint, so the saved theme applies without a flash. Keep in step with src/lib/theme.ts. -->
+    <script>
+      (function () {
+        var root = document.documentElement, saved = {};
+        try { saved = JSON.parse(localStorage.getItem("aegis:theme")) || {}; } catch (e) {}
+        var mode = (saved.theme || {}).mode;
+        if (mode !== "light" && mode !== "dark") mode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        root.dataset.theme = mode;
+        for (var a in saved.attrs) root.dataset[a] = saved.attrs[a];
+        for (var v in saved.vars) root.style.setProperty(v, saved.vars[v]);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
