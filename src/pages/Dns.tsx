@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Download, Globe, RefreshCw } from "lucide-react";
 import { Button, Card, Empty, PageHead, RecordTable, VerdictTag } from "@/components/ui";
 import type { CheckResult, Verdict } from "@/lib/checks";
-import { useSite, type Site } from "@/lib/store";
+import { useSite } from "@/lib/store";
+import type { Site } from "@/lib/types";
 import { useScan } from "@/lib/useScan";
 import { ago, buttonClass, cx, download, fullDate } from "@/lib/ui";
 

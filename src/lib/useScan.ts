@@ -1,23 +1,19 @@
-import { useCallback, useState } from "react";
-import { CHECK_COUNT, scan } from "./checks";
-import { DnsError } from "./dns";
-import { saveScan, type Site } from "./store";
+import { useState } from "react";
+import { scanShare, scanSite, useStore } from "./store";
+import type { Site } from "./types";
 
-/** Runs the DNS checks for a site and saves the result. */
+/** Runs the DNS checks for a site. Also shows a check that another tab or device started. */
 export const useScan = (site: Site | null) => {
-  const [done, setDone] = useState<number | null>(null);
+  const done = useStore().scanning[site?.id ?? ""];
   const [error, setError] = useState<string | null>(null);
-  const run = useCallback(async () => {
+  const run = async () => {
     if (!site) return;
-    setDone(0);
     setError(null);
     try {
-      saveScan(site, await scan(site, setDone));
+      await scanSite(site);
     } catch (e) {
-      setError(e instanceof DnsError ? e.message : "The check stopped. Try again.");
-    } finally {
-      setDone(null);
+      setError(e instanceof Error ? e.message : "The check stopped. Try again.");
     }
-  }, [site]);
-  return { run, busy: done !== null, progress: done === null ? 0 : done / CHECK_COUNT, error };
+  };
+  return { run, busy: done !== undefined, progress: scanShare(done ?? 0), error };
 };

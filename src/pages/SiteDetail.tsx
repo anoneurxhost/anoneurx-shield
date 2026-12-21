@@ -5,9 +5,11 @@ import { motion } from "framer-motion";
 import { ArrowRight, ExternalLink, Loader2, Trash2 } from "lucide-react";
 import { Shield } from "@/components/Shield";
 import { Button, Card, PageHead, RecordTable } from "@/components/ui";
-import { DnsError, hostIn, providerOf } from "@/lib/dns";
-import { challengeName, challengeValue, checkOwnership, type Ownership } from "@/lib/ownership";
-import { markVerified, proofLost, removeSite, selectSite, useStore, type Site } from "@/lib/store";
+import { hostIn, providerOf } from "@/lib/dns";
+import { challengeName, challengeValue, type Ownership } from "@/lib/ownership";
+import { attempt, proofLost, removeSite, selectSite, useStore, verifySite } from "@/lib/store";
+import type { Site } from "@/lib/types";
+import { LIVE } from "@/lib/session";
 import { buttonClass, fullDate } from "@/lib/ui";
 
 const RETRY = 20;
@@ -21,10 +23,10 @@ const RemoveSite = ({ site }: { site: Site }) => {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
         <Dialog.Content className="pop fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 p-6 outline-none">
           <Dialog.Title className="text-lg font-semibold">Remove {site.domain}?</Dialog.Title>
-          <Dialog.Description className="mt-2 text-soft">Its checks and rules are deleted from this browser. You will need a new DNS record to add it again.</Dialog.Description>
+          <Dialog.Description className="mt-2 text-soft">Its checks and rules are deleted. You will need a new DNS record to add it again.</Dialog.Description>
           <div className="mt-6 flex justify-end gap-2">
             <Dialog.Close asChild><Button>Keep it</Button></Dialog.Close>
-            <Button kind="danger" onClick={() => { navigate("/sites"); removeSite(site); }}>Remove site</Button>
+            <Button kind="danger" onClick={async () => { if (await attempt(() => removeSite(site), `${site.domain} removed`)) navigate("/sites"); }}>Remove site</Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -56,13 +58,13 @@ const Verify = ({ site }: { site: Site }) => {
     setError(null);
     try {
       // The shield needs a moment to be seen working.
-      const [r] = await Promise.all([checkOwnership(site.domain, site.token), new Promise((done) => setTimeout(done, 900))]);
+      const [r] = await Promise.all([verifySite(site), new Promise((done) => setTimeout(done, 900))]);
       if (!alive.current) return;
       setResult(r);
-      if (r.state === "verified") return markVerified(site);
+      if (r.state === "verified") return;
     } catch (e) {
       if (!alive.current) return;
-      setError(e instanceof DnsError ? e.message : "The check stopped. Try again.");
+      setError(e instanceof Error ? e.message : "The check stopped. Try again.");
     }
     setBusy(false);
     setLeft(RETRY);
@@ -116,7 +118,7 @@ const Verify = ({ site }: { site: Site }) => {
           </p>
         </div>
         {left !== null && !busy && <p className="mt-4 text-sm tabular-nums text-soft">Checking again in {left}s</p>}
-        <p className="mt-6 border-t pt-4 text-xs text-soft">Lookups go to Cloudflare and Google, which see the domain name you check.</p>
+        <p className="mt-6 border-t pt-4 text-xs text-soft">{LIVE ? "Aegis keeps looking after you close this page." : "Lookups go to Cloudflare and Google, which see the domain name you check."}</p>
       </Card>
     </div>
   );

@@ -3,6 +3,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import { Shell } from "@/components/Shell";
 import Overview from "@/pages/Overview";
+import { SignIn } from "@/pages/SignIn";
+import { LIVE, useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 
 const Sites = lazy(() => import("@/pages/Sites"));
@@ -17,9 +19,12 @@ const Themes = lazy(() => import("@/pages/Themes"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
-const App = () => (
-  <MotionConfig reducedMotion={useTheme().motion ? "user" : "always"}>
-    <BrowserRouter>
+const App = () => {
+  const session = useSession();
+  const { motion } = useTheme();
+  return (
+  <MotionConfig reducedMotion={motion ? "user" : "always"}>
+    {LIVE && !session ? <SignIn /> : <BrowserRouter>
       <Routes>
         <Route element={<Shell />}>
           <Route path="/" element={<Overview />} />
@@ -36,7 +41,8 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </BrowserRouter>}
   </MotionConfig>
-);
+  );
+};
 export default App;

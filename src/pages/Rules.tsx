@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { SlidersHorizontal } from "lucide-react";
 import { Card, Empty, PageHead, Segments, Switch } from "@/components/ui";
-import { RULES } from "@/lib/sample";
-import { ruleKey, setRule, useSite, useStore, type Env } from "@/lib/store";
-import { buttonClass, EARLY_ACCESS, toast } from "@/lib/ui";
+import { ruleKey, RULES } from "@/lib/rules";
+import { LIVE } from "@/lib/session";
+import { attempt, setRule, useSite, useStore } from "@/lib/store";
+import type { Env } from "@/lib/types";
+import { buttonClass, EARLY_ACCESS } from "@/lib/ui";
 
 const ENVS: Env[] = ["Production", "Staging"];
 const Rules = () => {
@@ -27,13 +29,13 @@ const Rules = () => {
                 return (
                   <li key={r.id} className="flex items-center gap-5 px-card py-row">
                     <div className="flex-1"><p className="font-medium">{r.name}</p><p className="text-sm text-soft">{r.text}</p></div>
-                    <Switch label={`${r.name}, ${env}`} on={on} onChange={(v) => { setRule(site, env, r, v); toast(`${r.name} turned ${v ? "on" : "off"}`); }} />
+                    <Switch label={`${r.name}, ${env}`} on={on} onChange={(v) => void attempt(() => setRule(site, env, r, v), `${r.name} turned ${v ? "on" : "off"}`)} />
                   </li>
                 );
               })}
             </ul>
           </Card>
-          <p className="mt-4 text-sm text-soft">Your choices are saved now and take effect once Aegis is in front of your app, which is part of <a href={EARLY_ACCESS} className="text-text underline underline-offset-2">early access</a>.</p>
+          {LIVE ? <p className="mt-4 text-sm text-soft">Changes reach your connected servers within seconds.</p> : <p className="mt-4 text-sm text-soft">Your choices are saved now and take effect once Aegis is in front of your app, which is part of <a href={EARLY_ACCESS} className="text-text underline underline-offset-2">early access</a>.</p>}
         </>
       )}
     </>

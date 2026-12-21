@@ -1,10 +1,8 @@
-/** Made-up data for the screens that need the Aegis agent. Always shown with <SampleNote />. */
-export type Severity = "Critical" | "High" | "Medium" | "Low";
-export interface Finding {
-  id: string; title: string; kind: string; severity: Severity; file: string; line: number;
-  why: string; before: string; after: string; checks: string[];
-}
-export const FINDINGS: Finding[] = [
+import type { Finding, Hit, ServerInfo, Traffic } from "./types";
+
+/** Made-up data for the preview, used only when there is no API. Always shown with <SampleNote />. */
+type Draft = Omit<Finding, "approved" | "assignee" | "pullRequest">;
+export const FINDINGS: Draft[] = [
   {
     id: "f1", title: "SQL injection in the login handler", kind: "Injection", severity: "Critical", file: "auth/login.ts", line: 4,
     why: "The email goes straight into the query, so an attacker can sign in as anyone by typing SQL into the form.",
@@ -34,38 +32,25 @@ export const FINDINGS: Finding[] = [
 ];
 export const PEOPLE = ["Sam", "Priya", "Jonas"];
 
-export const RULES = [
-  { id: "traversal", name: "Path traversal", text: "Requests that try to read files outside your app.", on: true },
-  { id: "sqli", name: "Injection", text: "SQL, command and template code hidden in requests.", on: true },
-  { id: "xss", name: "Script injection", text: "Scripts placed in forms and links.", on: true },
-  { id: "bruteforce", name: "Brute-force logins", text: "Bans an address after repeated failed logins.", on: true },
-  { id: "rate", name: "Rate limits", text: "Slows down visitors that send far too many requests.", on: false },
-  { id: "patterns", name: "Suspicious access", text: "Unusual patterns, such as scanning for admin pages.", on: false },
-];
-
-/** Blocked requests for each of the last 24 hours, oldest first. */
-export const BLOCKED = [12, 9, 7, 6, 8, 11, 14, 22, 31, 27, 24, 29, 96, 143, 88, 41, 33, 30, 27, 25, 21, 19, 16, 14];
-export const REQUESTS = 48210;
-
-export interface Hit { id: number; time: string; method: string; path: string; ip: string; blocked: string | null }
 const PATHS: [string, string, string | null][] = [
   ["GET", "/", null], ["GET", "/products?page=2", null], ["GET", "/static/../../etc/passwd", "Path traversal"], ["POST", "/api/cart", null],
   ["GET", "/search?q=<script>", "Script injection"], ["GET", "/account", null], ["POST", "/login  ' OR 1=1", "Injection"], ["GET", "/api/orders", null],
   ["GET", "/pricing", null], ["GET", "/wp-admin", "Suspicious access"],
 ];
 /** Uses address ranges reserved for documentation, so no real visitor is named. */
-export const hit = (id: number): Hit => {
-  const [method, path, blocked] = PATHS[(id * 7) % PATHS.length];
-  return { id, method, path, blocked, ip: `${blocked ? "203.0.113" : "198.51.100"}.${(id * 37) % 250}`, time: new Date().toLocaleTimeString([], { hour12: false }) };
+export const hit = (n: number, at = Date.now()): Hit => {
+  const [method, path, blocked] = PATHS[(n * 7) % PATHS.length];
+  return { id: `s${n}`, method, path, blocked, ip: `${blocked ? "203.0.113" : "198.51.100"}.${(n * 37) % 250}`, at };
 };
+export const sampleTraffic = (): Traffic => ({
+  blocked: [12, 9, 7, 6, 8, 11, 14, 22, 31, 27, 24, 29, 96, 143, 88, 41, 33, 30, 27, 25, 21, 19, 16, 14],
+  requests: 48210,
+  recent: Array.from({ length: 8 }, (_, i) => hit(7 - i, Date.now() - i * 2200)),
+});
 
-export const SERVERS = [
-  { name: "web-01", place: "Frankfurt", checks: { Firewall: true, "SSH with keys only": true, "Modern TLS": true, "Security updates": true, "Open ports": true }, bans: 14 },
-  { name: "web-02", place: "Frankfurt", checks: { Firewall: true, "SSH with keys only": true, "Modern TLS": true, "Security updates": false, "Open ports": true }, bans: 11 },
-  { name: "db-01", place: "Helsinki", checks: { Firewall: true, "SSH with keys only": false, "Modern TLS": true, "Security updates": true, "Open ports": false }, bans: 3 },
-];
-export const SERVER_FIX: Record<string, string> = {
-  "Security updates": "3 security updates are waiting.",
-  "SSH with keys only": "Password logins are still allowed.",
-  "Open ports": "Port 5432 is open to the internet.",
-};
+const FIX: Record<string, string> = { "Security updates": "3 security updates are waiting.", "SSH with keys only": "Password logins are still allowed.", "Open ports": "Port 5432 is open to the internet." };
+const server = (name: string, failing: string[], bansToday: number): ServerInfo => ({
+  id: name, name, system: "Ubuntu 24.04", online: true, seenAt: Date.now(), bansToday,
+  checks: ["Firewall", "SSH with keys only", "Modern TLS", "Security updates", "Open ports"].map((c) => ({ id: c, name: c, ok: !failing.includes(c), detail: failing.includes(c) ? FIX[c] : "" })),
+});
+export const sampleServers = () => [server("web-01", [], 14), server("web-02", ["Security updates"], 11), server("db-01", ["SSH with keys only", "Open ports"], 3)];

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Loader2 } from "lucide-react";
-import { DnsError, findZone, parseDomain } from "@/lib/dns";
+import { parseDomain } from "@/lib/dns";
 import { addSite, useStore } from "@/lib/store";
 import { Button } from "./ui";
 
@@ -21,10 +21,9 @@ export const AddSite = () => {
     setBusy(true);
     setError(null);
     try {
-      const { zone, nameservers } = await findZone(domain);
-      navigate(`/sites/${addSite(domain, zone, nameservers).id}`);
+      navigate(`/sites/${(await addSite(domain)).id}`);
     } catch (err) {
-      setError(err instanceof DnsError ? err.message : "Something went wrong. Try again.");
+      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
       setBusy(false);
     }
   };

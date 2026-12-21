@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, typ
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Check, ChevronDown, CircleSlash, Copy, FlaskConical, X, type LucideIcon } from "lucide-react";
 import type { Verdict } from "@/lib/checks";
+import { useStore } from "@/lib/store";
 import { buttonClass, cx, EARLY_ACCESS, type ButtonKind } from "@/lib/ui";
 
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { kind?: ButtonKind }>(
@@ -128,7 +129,7 @@ export const VerdictTag = ({ verdict }: { verdict: Verdict }) => {
 };
 
 /** Shown on every screen whose numbers are made up. */
-export const SampleNote = ({ needs }: { needs: string }) => (
+export const SampleNote = ({ needs }: { needs: string }) => !useStore().sample ? null : (
   <p className="mb-gap flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-dashed !border-edge/30 px-4 py-2.5 text-sm text-soft">
     <Tag tone="bg-info/10 text-info" icon={FlaskConical}>Sample data</Tag>
     <span>Real data appears once {needs}. That is part of <a href={EARLY_ACCESS} className="text-text underline underline-offset-2">early access</a>.</span>
@@ -142,9 +143,4 @@ export const Empty = ({ icon: Icon, title, text, children }: { icon: LucideIcon;
     <p className="mt-1.5 max-w-md text-soft">{text}</p>
     {children && <div className="mt-6 flex flex-wrap justify-center gap-2">{children}</div>}
   </Card>
-);
-export const NotConnected = ({ icon, title, text }: { icon: LucideIcon; title: string; text: string }) => (
-  <Empty icon={icon} title={title} text={text}>
-    <a href={EARLY_ACCESS} className={buttonClass("main")}>Request early access</a>
-  </Empty>
 );

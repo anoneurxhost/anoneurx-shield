@@ -5,8 +5,8 @@ import { AddSite } from "@/components/AddSite";
 import { BlockedChart } from "@/components/BlockedChart";
 import { Shield } from "@/components/Shield";
 import { Button, Card, PageHead, Tag, VerdictTag } from "@/components/ui";
-import { BLOCKED, FINDINGS, SERVERS } from "@/lib/sample";
-import { proofLost, useSite, useStore, type Site } from "@/lib/store";
+import { proofLost, useSite, useStore } from "@/lib/store";
+import type { Site } from "@/lib/types";
 import { useScan } from "@/lib/useScan";
 import { ago, buttonClass } from "@/lib/ui";
 
@@ -62,35 +62,36 @@ const SiteCard = ({ site }: { site: Site }) => {
 };
 
 const Overview = () => {
-  const { sample, findings } = useStore();
+  const { sample, findings, servers, traffic, repos } = useStore();
   const site = useSite();
-  const waiting = FINDINGS.filter((f) => !findings[f.id]?.approved);
-  const failing = SERVERS.flatMap((s) => Object.entries(s.checks).filter(([, ok]) => !ok).map(([c]) => `${s.name}: ${c.toLowerCase()}`));
+  const waiting = findings.filter((f) => !f.approved);
+  const failing = servers.flatMap((s) => s.checks.filter((c) => !c.ok).map((c) => `${s.name}: ${c.name.toLowerCase()}`));
+  const code = sample || repos.length > 0;
   return (
     <>
       <PageHead title="Overview" />
       {site ? <SiteCard site={site} /> : <Welcome />}
-      {sample && (
-        <section className="mt-10">
-          <div className="mb-4 flex flex-wrap items-center gap-3"><h2 className="text-lg font-semibold">What Aegis will watch</h2><Tag tone="bg-info/10 text-info" icon={FlaskConical}>Sample data</Tag></div>
-          <div className="grid gap-gap lg:grid-cols-2">
+      <section className="mt-10">
+        <div className="mb-4 flex flex-wrap items-center gap-3"><h2 className="text-lg font-semibold">{sample ? "What Aegis will watch" : "What Aegis watches"}</h2>{sample && <Tag tone="bg-info/10 text-info" icon={FlaskConical}>Sample data</Tag>}</div>
+        <div className="grid gap-gap lg:grid-cols-2">
+          {traffic && (
             <Card className="p-card lg:col-span-2">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-medium">Attacks blocked in the last 24 hours</h3><More to="/traffic">Live traffic</More></div>
-              <BlockedChart values={BLOCKED} />
+              <BlockedChart values={traffic.blocked} />
             </Card>
-            <Card className="p-card">
-              <div className="flex items-center gap-3"><Bug className="h-5 w-5 text-accent-text" /><h3 className="font-medium">{waiting.length} fixes wait for your approval</h3></div>
-              <ul className="mb-4 mt-3 space-y-1.5 text-soft">{waiting.slice(0, 3).map((f) => <li key={f.id} className="truncate">{f.title}</li>)}</ul>
-              <More to="/findings">Review findings</More>
-            </Card>
-            <Card className="p-card">
-              <div className="flex items-center gap-3"><Server className="h-5 w-5 text-accent-text" /><h3 className="font-medium">{failing.length} server settings to tighten</h3></div>
-              <ul className="mb-4 mt-3 space-y-1.5 text-soft">{failing.slice(0, 3).map((f) => <li key={f} className="truncate">{f}</li>)}</ul>
-              <More to="/servers">See servers</More>
-            </Card>
-          </div>
-        </section>
-      )}
+          )}
+          <Card className="p-card">
+            <div className="flex items-center gap-3"><Bug className="h-5 w-5 text-accent-text" /><h3 className="font-medium">{!code ? "Your code" : waiting.length ? `${waiting.length} ${waiting.length === 1 ? "finding is" : "findings are"} open` : "Nothing to fix in your code"}</h3></div>
+            {!code ? <p className="mb-4 mt-2 text-soft">Connect a repository to find bugs before you ship.</p> : <ul className="mb-4 mt-3 space-y-1.5 text-soft">{waiting.slice(0, 3).map((f) => <li key={f.id} className="truncate">{f.title}</li>)}</ul>}
+            <More to="/findings">{code ? "Review findings" : "Connect a repository"}</More>
+          </Card>
+          <Card className="p-card">
+            <div className="flex items-center gap-3"><Server className="h-5 w-5 text-accent-text" /><h3 className="font-medium">{!servers.length ? "Your servers" : failing.length ? `${failing.length} server ${failing.length === 1 ? "setting" : "settings"} to tighten` : "Your servers are in good shape"}</h3></div>
+            {!servers.length ? <p className="mb-4 mt-2 text-soft">Connect a server to block attacks and check its settings.</p> : <ul className="mb-4 mt-3 space-y-1.5 text-soft">{failing.slice(0, 3).map((f) => <li key={f} className="truncate">{f}</li>)}</ul>}
+            <More to="/servers">{servers.length ? "See servers" : "Connect a server"}</More>
+          </Card>
+        </div>
+      </section>
     </>
   );
 };

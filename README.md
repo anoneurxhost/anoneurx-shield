@@ -12,19 +12,19 @@ npm run typecheck
 npm run build
 ```
 
-## What is real
+## Live or preview
 
-| Screen | Data |
-| --- | --- |
-| Sites (ownership), DNS check, Audit log, Themes | Real. DNS is looked up live through Cloudflare and Google. |
-| Rules | Your choices are saved, but nothing enforces them yet. |
-| Findings, Live traffic, Servers | Sample data from `src/lib/sample.ts`, labelled on every screen. Hide it in Settings. |
+| | `VITE_API_URL` set at build time | Not set (now) |
+| --- | --- | --- |
+| Sign-in | Required, at auth.anoneurx.com | None |
+| Data | From the API, pushed as it changes | Kept in this browser |
+| Findings, traffic, servers | Real | Samples, labelled on every screen |
 
-There is no Aegis API yet, so everything is kept in the browser's local storage (`src/lib/store.ts`).
+`docs/API.md` is the contract with the backend. `src/lib/store.ts` holds the data and every action,
+`src/lib/api.ts` the requests and the live stream, `src/lib/session.ts` the sign-in.
 
-**The ownership check runs in the browser. It is not a security control yet:** anyone can edit their own
-local storage. Before Aegis acts on a site, a server must create the token and look up
-`_aegis-challenge.<domain>` itself. `src/lib/ownership.ts` describes the record.
+**In preview mode the ownership check runs in the browser, so it proves nothing to a server.** Anyone can edit
+their own local storage. With the API, the server makes the token and does the lookup itself.
 
 ## Themes
 

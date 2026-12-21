@@ -4,27 +4,29 @@ import { motion } from "framer-motion";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
-  Activity, Bug, Check, ChevronsUpDown, Globe, LayoutDashboard, Lock, Menu as MenuIcon, Network, Palette, Plus, ScrollText, Server, Settings,
+  Activity, Bug, Check, ChevronsUpDown, Globe, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, Network, Palette, PanelLeftClose, PanelLeftOpen, Plus, ScrollText, Server, Settings,
   SlidersHorizontal, X, type LucideIcon,
 } from "lucide-react";
 import { proofLost, selectSite, useSite, useStore } from "@/lib/store";
-import { FINDINGS } from "@/lib/sample";
-import { useTheme } from "@/lib/theme";
+import { LIVE, signOut, useSession } from "@/lib/session";
+import { setTheme, useTheme } from "@/lib/theme";
 import { cx } from "@/lib/ui";
+import { EnrollDialog } from "./Connect";
+import { Shield } from "./Shield";
 import { ThemeButton } from "./ThemeButton";
 import { Toast } from "./Toast";
 
 type Item = { to: string; label: string; icon: LucideIcon; move: string; badge?: number };
 
 const useNav = (): Item[] => {
-  const { sites, sample, findings } = useStore();
+  const { sites, findings } = useStore();
   const site = useSite();
   const open = site?.scan?.results.filter((r) => r.verdict === "fail" || r.verdict === "warn").length;
   return [
     { to: "/", label: "Overview", icon: LayoutDashboard, move: "ico-beat" },
     { to: "/sites", label: "Sites", icon: Globe, move: "ico-flip", badge: sites.length },
     { to: "/dns", label: "DNS check", icon: Network, move: "ico-lift", badge: open },
-    { to: "/findings", label: "Findings", icon: Bug, move: "ico-wiggle", badge: sample ? FINDINGS.filter((f) => !findings[f.id]?.approved).length : 0 },
+    { to: "/findings", label: "Findings", icon: Bug, move: "ico-wiggle", badge: findings.filter((f) => !f.approved).length },
     { to: "/traffic", label: "Live traffic", icon: Activity, move: "ico-beat" },
     { to: "/servers", label: "Servers", icon: Server, move: "ico-lift" },
     { to: "/rules", label: "Rules", icon: SlidersHorizontal, move: "ico-slide" },
@@ -87,6 +89,7 @@ const Person = ({ open }: { open: boolean }) => (
 
 const UserMenu = () => {
   const { name } = useStore();
+  const session = useSession();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   return (
@@ -95,17 +98,26 @@ const UserMenu = () => {
       <Menu.Portal>
         <Menu.Content align="end" sideOffset={8} className={popClass}>
           <div className="px-3 pb-2.5 pt-2">
-            <p className="font-medium">{name || "You"}</p>
-            <p className="max-w-[15rem] text-sm text-soft">Saved in this browser. Accounts come with early access.</p>
+            <p className="truncate font-medium">{session?.user.name || name || "You"}</p>
+            <p className="max-w-[15rem] truncate text-sm text-soft">{session ? session.user.email : "Preview, saved in this browser"}</p>
           </div>
           <Menu.Separator className="mb-1.5 border-t" />
           <Menu.Item onSelect={() => navigate("/themes")} className={itemClass}><Palette className="h-4 w-4 text-soft" /> Themes</Menu.Item>
           <Menu.Item onSelect={() => navigate("/settings")} className={itemClass}><Settings className="h-4 w-4 text-soft" /> Settings</Menu.Item>
           <Menu.Item asChild><a href="https://anoneurx.com/en-us/privacy/aegis" className={itemClass}><Lock className="h-4 w-4 text-soft" /> Privacy</a></Menu.Item>
+          {LIVE && <><Menu.Separator className="my-1.5 border-t" /><Menu.Item onSelect={() => signOut()} className={itemClass}><LogOut className="h-4 w-4 text-soft" /> Sign out</Menu.Item></>}
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
   );
+};
+
+/** Whether changes are arriving as they happen. */
+const LinkStatus = () => {
+  const { link } = useStore();
+  if (!LIVE) return <span className="text-sm text-soft">Preview</span>;
+  const [dot, text] = { live: ["bg-good", "Live"], connecting: ["bg-warn animate-pulse", "Connecting"], offline: ["bg-bad animate-pulse", "Reconnecting"] }[link];
+  return <span role="status" className="flex items-center gap-2 text-sm text-soft"><span className={`h-2 w-2 rounded-full ${dot}`} />{text}</span>;
 };
 
 const Brand = ({ compact }: { compact?: boolean }) => (
@@ -137,9 +149,32 @@ const SideNav = ({ compact = false, id, onGo }: { compact?: boolean; id: string;
   </nav>
 );
 
+const Collapse = ({ compact }: { compact: boolean }) => {
+  const Icon = compact ? PanelLeftOpen : PanelLeftClose;
+  return (
+    <button
+      type="button" aria-expanded={!compact} aria-label={compact ? "Expand sidebar" : "Collapse sidebar"} title={compact ? "Expand sidebar" : undefined}
+      onClick={() => setTheme({ compact: !compact }, undefined, true)}
+      className={cx("mx-1 mt-2 flex h-11 shrink-0 items-center gap-3 whitespace-nowrap text-[15px] text-soft transition-colors hover:bg-edge/10 hover:text-text", compact ? "justify-center" : "px-3")}
+    >
+      <Icon className="ico ico-slide h-5 w-5 shrink-0" strokeWidth={1.75} />
+      {!compact && "Collapse"}
+    </button>
+  );
+};
+
+const Loading = ({ offline }: { offline: boolean }) => (
+  <div role="status" className="flex flex-col items-center py-28 text-center">
+    <Shield ok={false} busy className="h-20 w-20 text-accent-text" />
+    <p className="mt-5 text-lg font-semibold">{offline ? "Can't reach Aegis" : "Loading your sites"}</p>
+    {offline && <p className="mt-1 max-w-sm text-soft">We keep trying. Your protection doesn't depend on this page being open.</p>}
+  </div>
+);
+
 export const Shell = () => {
   const { pathname } = useLocation();
   const { compact, grid } = useTheme();
+  const { ready, link } = useStore();
   const [menu, setMenu] = useState(false);
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -147,16 +182,17 @@ export const Shell = () => {
     main.current?.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <div className="h-[100dvh] sm:p-3 lg:p-6">
+    <div className="h-[100dvh]">
       <a href="#main" className="lit sr-only z-50 px-4 py-2 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
-      <div className="window mx-auto flex h-full max-w-[1500px] overflow-hidden backdrop-blur-xl max-sm:border-0 sm:rounded-[calc(var(--radius)+6px)]">
-        <aside className={cx("glass hidden shrink-0 flex-col border-r p-3 lg:flex", compact ? "w-[76px]" : "w-64")}>
+      <div className="window flex h-full w-full overflow-hidden !border-0">
+        <aside className={cx("glass hidden shrink-0 flex-col overflow-hidden border-r p-3 transition-[width] duration-300 ease-out lg:flex", compact ? "w-[76px]" : "w-64")}>
           <Brand compact={compact} />
           <div className="mt-4 px-1"><SiteSwitch compact={compact} /></div>
           <SideNav compact={compact} id="side" />
+          <Collapse compact={compact} />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-16 shrink-0 items-center gap-2 px-4 sm:px-6 lg:px-9">
+          <div className="flex h-16 shrink-0 items-center gap-2 px-4 sm:px-6">
             <Dialog.Root open={menu} onOpenChange={setMenu}>
               <Dialog.Trigger aria-label="Open menu" className="grid h-10 w-10 place-items-center text-soft hover:bg-edge/10 hover:text-text lg:hidden"><MenuIcon className="ico ico-slide h-5 w-5" /></Dialog.Trigger>
               <Dialog.Portal>
@@ -171,15 +207,16 @@ export const Shell = () => {
                 </Dialog.Content>
               </Dialog.Portal>
             </Dialog.Root>
-            <div className="ml-auto flex items-center gap-2"><ThemeButton /><UserMenu /></div>
+            <div className="ml-auto flex items-center gap-2"><span className="mr-2"><LinkStatus /></span><ThemeButton /><UserMenu /></div>
           </div>
-          <main ref={main} id="main" tabIndex={-1} className={cx("flex-1 overflow-y-auto px-4 pb-16 outline-none sm:px-6 lg:px-9", grid && "gridlines")}>
-            <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-6xl pt-2">
-              <Suspense fallback={null}><Outlet /></Suspense>
+          <main ref={main} id="main" tabIndex={-1} className={cx("flex-1 overflow-y-auto px-4 pb-10 outline-none sm:px-6", grid && "gridlines")}>
+            <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="pt-2">
+              {ready ? <Suspense fallback={null}><Outlet /></Suspense> : <Loading offline={link === "offline"} />}
             </motion.div>
           </main>
         </div>
       </div>
+      <EnrollDialog />
       <Toast />
     </div>
   );

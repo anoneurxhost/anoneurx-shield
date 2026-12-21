@@ -7,8 +7,9 @@ export const BlockedChart = ({ values, height = 150 }: { values: number[]; heigh
   const [at, setAt] = useState<number | null>(null);
   const now = new Date().getHours();
   const hour = (i: number) => `${String((now - values.length + 1 + i + 48) % 24).padStart(2, "0")}:00`;
-  const top = Math.ceil(Math.max(...values) / 50) * 50;
-  const peak = values.indexOf(Math.max(...values));
+  const max = Math.max(...values);
+  const top = max > 50 ? Math.ceil(max / 50) * 50 : max > 10 ? Math.ceil(max / 10) * 10 : 10;
+  const peak = max ? values.indexOf(max) : -1;
   const label = at ?? peak;
   return (
     <figure>

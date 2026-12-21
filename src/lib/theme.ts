@@ -86,7 +86,7 @@ export const useTheme = () => useSyncExternalStore(subscribe, () => current);
 export const useIsDark = () => useSyncExternalStore(subscribe, isDark);
 
 /** Changes the look. When light and dark swap, the new one opens as a circle from `from`. */
-export const setTheme = (patch: Partial<Theme>, from?: { x: number; y: number }) => {
+export const setTheme = (patch: Partial<Theme>, from?: { x: number; y: number }, quiet = false) => {
   const wasDark = isDark();
   current = { ...current, ...patch };
   try {
@@ -94,7 +94,7 @@ export const setTheme = (patch: Partial<Theme>, from?: { x: number; y: number })
   } catch {
     /* not saved, still applied */
   }
-  window.dispatchEvent(new CustomEvent("aegis:toast", { detail: "Theme updated" }));
+  if (!quiet) window.dispatchEvent(new CustomEvent("aegis:toast", { detail: "Theme updated" }));
   const calm = !current.motion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!from || calm || wasDark === isDark() || !("startViewTransition" in document)) return apply();
   const root = document.documentElement;
