@@ -1,2 +1,4 @@
+# Pages carry a noindex tag, which search engines can only see if they may read the page.
+# Chat apps also need to read it to show a link preview.
 User-agent: *
-Disallow: /
+Allow: /
