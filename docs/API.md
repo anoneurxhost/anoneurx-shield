@@ -5,7 +5,7 @@ What the dashboard expects from the backend. Data shapes are in `src/lib/types.t
 - Base: `VITE_API_URL` + `/aegis`. Every request carries `Authorization: Bearer <JWT>` from the accounts API.
 - Success: `{ "success": true, "data": ... }`. Error: a 4xx or 5xx status with `{ "success": false, "message": "..." }`.
   The message is shown to the visitor, so write it for them.
-- `401` signs the visitor out. Use it only for a missing, invalid or expired token.
+- `401` makes the dashboard renew the token and ask once more, then signs the visitor out. Use it only for a missing, invalid or expired token.
 - `403` on `GET /events` means the account has no permission. Add `"asked": true` to the body when it has already asked.
 - Every object belongs to one account. Answer `404`, not `403`, for someone else's id.
 

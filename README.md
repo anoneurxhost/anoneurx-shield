@@ -26,6 +26,12 @@ npm run build
 **In preview mode the ownership check runs in the browser, so it proves nothing to a server.** Anyone can edit
 their own local storage. With the API, the server makes the token and does the lookup itself.
 
+## Staying signed in
+
+A token lasts 15 minutes. With `VITE_ACCOUNTS_URL` set to the accounts service (anoneurx-auth-api), the dashboard renews it with a cookie that
+service sets at sign-in. Without it, people sign in again every 15 minutes. Signing out ends the session for every
+Anoneurx site in that browser.
+
 ## Design
 
 Colours for light and dark are CSS variables in `src/index.css`. `src/lib/theme.ts` keeps the visitor's choice,

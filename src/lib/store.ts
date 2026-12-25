@@ -10,7 +10,7 @@ import { findZone } from "./dns";
 import { checkOwnership, newToken, type Ownership } from "./ownership";
 import { ruleKey } from "./rules";
 import { FINDINGS, hit, PEOPLE, sampleServers, sampleTraffic } from "./sample";
-import { getToken, LIVE, subscribeSession } from "./session";
+import { getOwner, LIVE, subscribeSession } from "./session";
 import type { Env, Finding, Hit, LogEntry, Member, Repo, ServerInfo, Site, Snapshot, Traffic } from "./types";
 import { toast } from "./ui";
 
@@ -125,15 +125,16 @@ const receive = (type: string, data: unknown) => {
 };
 
 let close: (() => void) | null = null;
-let streamToken: string | null = null;
+let streamOwner: string | null = null;
 const follow = () => {
-  const token = getToken();
-  if (token === streamToken) return;
+  // By account, not token: a renewed token must not empty the screen.
+  const owner = getOwner();
+  if (owner === streamOwner) return;
   close?.();
   close = null;
-  streamToken = token;
+  streamOwner = owner;
   publish(emptyLive());
-  if (token) close = openStream(receive, (link, asked = state.asked) => {
+  if (owner) close = openStream(receive, (link, asked = state.asked) => {
     // Losing access also takes what was on screen away.
     if (link === "denied") publish({ ...emptyLive(), link, asked });
     else if (link !== state.link) publish({ ...state, link });
